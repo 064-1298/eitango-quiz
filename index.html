@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>えいたんご スペルれんしゅう</title>
+<meta name="claude:search" content="中学2年生向けの英単語スペル練習アプリ。名詞・形容詞は日本語から英語のつづりを、動詞は現在形か過去形を指定されて入力する。正解・不正解がすぐ表示され、いつでも途中で終了して結果を見られ、続きから再開もできる。正解した問題は出なくなり、間違えた問題だけがランダムに繰り返し出て、すべて正解するとまた全問題から始まる。進み具合は自動保存され、翌日に続きから再開できる。">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{
+  --bg:#fff8e7; --card:#ffffff; --ink:#2b2a4c; --sub:#6b6a8a;
+  --ok:#1f9d55; --okbg:#dff5e8; --ng:#d6336c; --ngbg:#fde3ec;
+  --accent:#3b6cf6; --line:#ece3c8; --tag:#e8eeff;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme:dark){
+  :root:not([data-theme="light"]){
+    --bg:#1d1c33; --card:#2a2950; --ink:#f4f2ff; --sub:#b4b2d6;
+    --ok:#5fd897; --okbg:#1d4a33; --ng:#ff8fb3; --ngbg:#5a2338;
+    --accent:#8fa8ff; --line:#3d3c68; --tag:#3a3a70; color-scheme:dark;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%}
+body{background:var(--bg);color:var(--ink);font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",system-ui,sans-serif;display:flex;justify-content:center;padding:20px}
+main{width:100%;max-width:480px}
+.top{display:flex;justify-content:space-between;align-items:center;color:var(--sub);font-size:15px;margin-bottom:14px}
+.top button{width:auto;margin:0;padding:8px 14px;font-size:15px}
+.card{background:var(--card);border:3px solid var(--line);border-radius:24px;padding:26px 20px;text-align:center}
+.tag{display:inline-block;background:var(--tag);color:var(--accent);font-weight:700;font-size:15px;padding:4px 14px;border-radius:99px}
+.q{font-size:clamp(38px,13vw,60px);font-weight:700;margin:10px 0 4px}
+.hint{color:var(--sub);font-size:15px;min-height:22px;margin-bottom:18px;letter-spacing:.15em}
+input{width:100%;font-size:28px;padding:14px;border-radius:16px;border:3px solid var(--line);background:var(--bg);color:var(--ink);text-align:center;font-family:Georgia,"Times New Roman",serif}
+input:focus-visible,button:focus-visible{outline:4px solid var(--accent);outline-offset:2px}
+button{width:100%;margin-top:14px;font-size:22px;font-weight:700;padding:16px;border:0;border-radius:16px;background:var(--accent);color:#fff;font-family:inherit;cursor:pointer}
+button.alt{background:transparent;color:var(--accent);border:3px solid var(--accent)}
+.fb{margin-top:16px;border-radius:16px;padding:14px;font-size:22px;font-weight:700;display:none}
+.fb.ok{display:block;background:var(--okbg);color:var(--ok)}
+.fb.ng{display:block;background:var(--ngbg);color:var(--ng)}
+.fb small{display:block;font-size:30px;margin-top:6px;font-family:Georgia,serif;color:var(--ink)}
+.score{font-size:56px;font-weight:700;margin:8px 0}
+.miss{text-align:left;margin:16px 0 0;padding:0;list-style:none;color:var(--sub);font-size:17px}
+.miss li{padding:6px 0;border-top:1px solid var(--line)}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<script>
+// ▼ 単語リスト（中学2年生レベル）。ここを書き換えれば増減できます
+const NOUNS=[["図書館","library"],["駅","station"],["博物館","museum"],["祭り","festival"],["旅行","trip"],["病院","hospital"],["休暇","vacation"],["夕食","dinner"],["朝食","breakfast"],["昼食","lunch"],["宿題","homework"],["制服","uniform"],["未来","future"],["夢","dream"],["歴史","history"],["文化","culture"],["環境","environment"],["経験","experience"],["島","island"],["城","castle"],["寺","temple"],["神社","shrine"],["天気","weather"],["季節","season"],["本屋","bookstore"],["スーパーマーケット","supermarket"],["公園","park"],["動物園","zoo"],["水族館","aquarium"],["競技場","stadium"],["ホテル","hotel"],["レストラン","restaurant"],["空港","airport"],["橋","bridge"],["川","river"],["湖","lake"],["森","forest"],["浜辺","beach"],["山","mountain"],["海","sea"],["質問","question"],["問題","problem"],["考え","idea"],["写真・絵","picture"],["伝言","message"],["手紙","letter"],["物語","story"],["言語","language"],["国","country"],["都市","city"],["町","town"],["村","village"],["農場","farm"],["庭","garden"],["台所","kitchen"],["お金","money"],["切符","ticket"],["かばん","bag"],["かさ","umbrella"],["カメラ","camera"]];
+const ADJS=[["美しい","beautiful"],["難しい","difficult"],["簡単な","easy"],["人気のある","popular"],["有名な","famous"],["おもしろい","interesting"],["大切な","important"],["おいしい","delicious"],["役に立つ","useful"],["特別な","special"],["違った","different"],["忙しい","busy"],["疲れた","tired"],["空腹の","hungry"],["眠い","sleepy"],["病気の","sick"],["安全な","safe"],["危険な","dangerous"],["お気に入りの","favorite"],["すばらしい","wonderful"],["親切な","kind"],["重い","heavy"],["高価な","expensive"],["安い","cheap"],["すごい","great"],["ひどい","terrible"],["わくわくした","excited"],["驚いた","surprised"],["こわがって","afraid"],["怒った","angry"],["悲しい","sad"],["うれしい","glad"],["さびしい","lonely"],["注意深い","careful"],["静かな","quiet"],["うるさい","noisy"],["混雑した","crowded"],["汚い","dirty"],["暖かい","warm"],["涼しい","cool"],["寒い","cold"],["暑い","hot"],["晴れた","sunny"],["くもりの","cloudy"],["若い","young"],["古い","old"],["深い","deep"],["広い","wide"],["狭い","narrow"],["短い","short"],["長い","long"],["間違った","wrong"],["正しい","correct"],["自由な","free"],["準備ができた","ready"],["速い","fast"],["のろい","slow"],["早い","early"],["背が高い","tall"]];
+// 動詞: [日本語, 現在形, 過去形]
+const VERBS=[["食べる","eat","ate"],["行く","go","went"],["来る","come","came"],["見える","see","saw"],["作る","make","made"],["取る","take","took"],["与える","give","gave"],["買う","buy","bought"],["書く","write","wrote"],["話す（言語を）","speak","spoke"],["知っている","know","knew"],["思う","think","thought"],["手に入れる","get","got"],["持っている","have","had"],["言う","say","said"],["教える（伝える）","tell","told"],["走る","run","ran"],["泳ぐ","swim","swam"],["歌う","sing","sang"],["飲む","drink","drank"],["会う","meet","met"],["遊ぶ","play","played"],["勉強する","study","studied"],["訪れる","visit","visited"],["使う","use","used"],["手伝う","help","helped"],["ほしい","want","wanted"],["楽しむ","enjoy","enjoyed"],["見る（じっと）","watch","watched"],["試す","try","tried"],["歩く","walk","walked"],["始める","begin","began"],["忘れる","forget","forgot"],["教える（学問）","teach","taught"],["送る","send","sent"],["持ってくる","bring","brought"],["見つける","find","found"],["去る","leave","left"],["失う","lose","lost"],["眠る","sleep","slept"],["着ている","wear","wore"],["聞こえる","hear","heard"],["感じる","feel","felt"],["保つ","keep","kept"],["払う","pay","paid"],["過ごす・使う（お金・時間）","spend","spent"],["建てる","build","built"],["つかまえる","catch","caught"],["落ちる","fall","fell"],["飛ぶ","fly","flew"],["描く","draw","drew"],["運転する","drive","drove"],["乗る","ride","rode"],["座る","sit","sat"],["立つ","stand","stood"],["勝つ","win","won"],["目を覚ます","wake","woke"],["選ぶ","choose","chose"],["理解する","understand","understood"],["育つ","grow","grew"],["投げる","throw","threw"],["壊す","break","broke"],["売る","sell","sold"],["見せる","show","showed"],["料理する","cook","cooked"],["開ける","open","opened"],["閉める","close","closed"],["聞く（耳を傾ける）","listen","listened"],["見る（目を向ける）","look","looked"],["住む","live","lived"],["大好きである","love","loved"],["必要とする","need","needed"],["働く","work","worked"],["おしゃべりする","talk","talked"],["たずねる","ask","asked"],["答える","answer","answered"],["泣く","cry","cried"],["運ぶ","carry","carried"],["滞在する","stay","stayed"],["待つ","wait","waited"],["招待する","invite","invited"],["決める","decide","decided"],["練習する","practice","practiced"],["到着する","arrive","arrived"],["止まる","stop","stopped"]];
+const POOL=[
+ ...NOUNS.map(([ja,en])=>({ja,en,tag:"名詞"})),
+ ...ADJS.map(([ja,en])=>({ja,en,tag:"形容詞"})),
+ ...VERBS.flatMap(([ja,p,q])=>[{ja,en:p,tag:"動詞・現在形"},{ja,en:q,tag:"動詞・過去形"}])
+];
+const app=document.getElementById("app");
+// unseen: まだ出していない問題 / wrongSet: 間違えて、まだ正解できていない問題
+let unseen=[],wrongSet=[],cur=null,answered=true,score=0,total=0,round=0,roundMiss=0;
+
+// 進み具合の保存（この端末のブラウザ内に保存）
+const KEY="spellquiz-v1";
+const kf=x=>x.tag+"|"+x.ja+"|"+x.en;
+const MAP=new Map(POOL.map(x=>[kf(x),x]));
+function save(){try{localStorage.setItem(KEY,JSON.stringify({u:unseen.map(kf),w:wrongSet.map(kf),cur:cur?kf(cur):null,answered,score,total,round,roundMiss}))}catch(e){}}
+function load(){try{const s=localStorage.getItem(KEY);return s?JSON.parse(s):null}catch(e){return null}}
+function restore(d){
+  unseen=(d.u||[]).map(x=>MAP.get(x)).filter(Boolean);
+  wrongSet=(d.w||[]).map(x=>MAP.get(x)).filter(Boolean);
+  cur=d.cur?MAP.get(d.cur)||null:null;
+  answered=cur?!!d.answered:true;
+  score=d.score||0;total=d.total||0;round=d.round||1;roundMiss=d.roundMiss||0;
+}
+function shuffle(a){a=a.slice();for(let k=a.length-1;k>0;k--){const j=Math.floor(Math.random()*(k+1));[a[k],a[j]]=[a[j],a[k]]}return a}
+function remaining(){return unseen.length+wrongSet.length}
+function nextQ(){
+  const w=wrongSet.filter(x=>x!==cur);
+  if(unseen.length&&(!w.length||Math.random()>=0.35))return unseen.pop();
+  if(w.length)return w[Math.floor(Math.random()*w.length)];
+  if(wrongSet.length)return wrongSet[0];
+  return null;
+}
+let timer=null;
+function resetAsk(back){
+  clearTimeout(timer);
+  app.innerHTML=`<div class="card"><div style="font-size:24px;font-weight:700">記録をリセットしますか？</div><p>これまでの「あっていた・まちがえた」の記録と点数をすべて消して、最初から始めます。<br>もとには戻せません。</p><button id="yes" style="background:var(--ng)">リセットする</button><button id="no" class="alt">やめる</button></div>`;
+  document.getElementById("yes").onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}start()};
+  document.getElementById("no").onclick=back;
+}
+function go(){clearTimeout(timer);const q=nextQ();q?show(q):cleared()}
+function newRound(){unseen=shuffle(POOL);wrongSet=[];cur=null;answered=true;round++;roundMiss=0;save()}
+function start(){score=0;total=0;round=0;newRound();go()}
+function show(q){
+  cur=q;answered=false;save();
+  app.innerHTML=`
+  <div class="top"><span>のこり ${remaining()}もん${wrongSet.length?`（🔁${wrongSet.length}）`:""}　⭕ ${score}/${total}</span><button id="quit" class="alt">ここでおわる</button></div>
+  <div class="card">
+    <span class="tag">${q.tag}</span>
+    <div class="q">${q.ja}</div>
+    <div class="hint"></div>
+    <input id="ans" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="えいごでこたえる" placeholder="えいごで入力">
+    <div id="fb" class="fb" role="status"></div>
+    <button id="btn">こたえる</button>
+  </div>`;
+  const inp=document.getElementById("ans");inp.focus();
+  document.getElementById("btn").onclick=act;
+  document.getElementById("quit").onclick=result;
+  inp.onkeydown=e=>{if(e.key==="Enter")act()};
+}
+function act(){
+  const fb=document.getElementById("fb"),btn=document.getElementById("btn"),inp=document.getElementById("ans");
+  if(!answered){
+    const v=inp.value.trim().toLowerCase();if(!v){inp.focus();return}
+    answered=true;total++;inp.disabled=true;
+    if(v===cur.en){
+      const was=wrongSet.includes(cur);
+      score++;wrongSet=wrongSet.filter(x=>x!==cur);
+      fb.className="fb ok";fb.textContent=was?"⭕ せいかい！まちがいをクリア！":"⭕ せいかい！";
+    }else{
+      roundMiss++;if(!wrongSet.includes(cur))wrongSet.push(cur);
+      fb.className="fb ng";fb.innerHTML=`❌ ふせいかい<small>${cur.en}</small><div style="font-size:15px;font-weight:400;margin-top:6px">あとでもういちど出るよ</div>`;
+    }
+    save();btn.textContent="つぎへ";btn.focus();
+    clearTimeout(timer);timer=setTimeout(go,fb.classList.contains("ok")?1000:4000);
+  }else{go()}
+}
+function result(){clearTimeout(timer);
+  app.innerHTML=`<div class="card">
+    <div>ここまでのけっか</div>
+    <div class="score">${score} / ${total}</div>
+    <div>のこり ${remaining()}もん（まだ正解していない問題 ${wrongSet.length}もん）</div>
+    <div style="color:var(--sub);font-size:14px;margin-top:8px">進み具合は自動で保存されています</div>
+    ${wrongSet.length?`<ul class="miss">${wrongSet.map(w=>`<li>${w.ja}（${w.tag}）→ <b>${w.en}</b></li>`).join("")}</ul>`:""}
+    <button id="resume">つづける</button>
+    <button id="again" class="alt">記録をリセットする</button></div>`;
+  document.getElementById("resume").onclick=()=>answered?go():show(cur);
+  document.getElementById("again").onclick=()=>resetAsk(result);
+}
+function cleared(){save();
+  app.innerHTML=`<div class="card">
+    <div class="score">🎉</div>
+    <div style="font-size:26px;font-weight:700">ぜんぶクリア！</div>
+    <p>ラウンド${round}で ${POOL.length}もんぜんぶ正解できました。<br>このラウンドのまちがいは ${roundMiss}回でした。</p>
+    <button id="next">もういちど（ぜんぶの問題から）</button></div>`;
+  document.getElementById("next").onclick=()=>{newRound();go()};
+}
+function boot(){const saved=load();
+if(saved&&saved.total>0){
+  app.innerHTML=`<div class="card"><div style="font-size:24px;font-weight:700">つづきがあります</div>
+  <p>前回: ⭕ ${saved.score} / ${saved.total}<br>のこり ${(saved.u||[]).length+(saved.w||[]).length}もん</p>
+  <button id="cont">つづきからはじめる</button>
+  <button id="fresh" class="alt">記録をリセットして最初から</button></div>`;
+  document.getElementById("cont").onclick=()=>{restore(saved);answered?go():show(cur)};
+  document.getElementById("fresh").onclick=()=>resetAsk(boot);
+}else start();}
+boot();
+</script>
+</body>
+</html>
